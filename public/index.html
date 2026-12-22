@@ -1,0 +1,283 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bot Status</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #0b0d12;
+      color: #f1f2f5;
+      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 650px;
+    }
+
+    .header {
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 30px;
+      margin-bottom: 9px;
+    }
+
+    .header p {
+      color: #858b99;
+      font-size: 14px;
+    }
+
+    .card {
+      background: #151821;
+      border: 1px solid #282d3a;
+      border-radius: 15px;
+      padding: 23px;
+      margin-bottom: 15px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .card-header h2 {
+      font-size: 17px;
+    }
+
+    .status {
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 20px;
+      background: #272c35;
+      color: #aaa;
+    }
+
+    .online {
+      background: #123b2a;
+      color: #4ade80;
+    }
+
+    .offline {
+      background: #451d24;
+      color: #fb7185;
+    }
+
+    .info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .info-item p {
+      color: #858b99;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .info-item strong {
+      font-size: 19px;
+      font-weight: 600;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+      color: #777e8c;
+      font-size: 12px;
+    }
+
+    button {
+      background: #5865f2;
+      border: none;
+      color: white;
+      border-radius: 8px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover {
+      background: #4752c4;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    @media (max-width: 450px) {
+      .info {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .header h1 {
+        font-size: 25px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+
+    <header class="header">
+      <h1>System Status</h1>
+      <p>Discord Bot Service Monitoring</p>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Website Status</h2>
+        <span class="status online" id="websiteStatus">ONLINE</span>
+      </div>
+      <div class="info">
+        <div class="info-item">
+          <p>Service</p>
+          <strong>Web Server</strong>
+        </div>
+        <div class="info-item">
+          <p>Environment</p>
+          <strong>Render</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Discord Bot</h2>
+        <span class="status" id="botStatus">CHECKING</span>
+      </div>
+
+      <div class="info">
+        <div class="info-item">
+          <p>Bot Account</p>
+          <strong id="botName">Loading...</strong>
+        </div>
+
+        <div class="info-item">
+          <p>Gateway Connection</p>
+          <strong id="connection">Checking...</strong>
+        </div>
+
+        <div class="info-item">
+          <p>Server Count</p>
+          <strong id="guilds">-</strong>
+        </div>
+
+        <div class="info-item">
+          <p>Gateway Ping</p>
+          <strong id="ping">-</strong>
+        </div>
+
+        <div class="info-item">
+          <p>Uptime</p>
+          <strong id="uptime">-</strong>
+        </div>
+
+        <div class="info-item">
+          <p>Last Ready</p>
+          <strong id="lastReady">-</strong>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span id="checkedAt">Waiting for data...</span>
+        <button id="refresh" onclick="loadStatus()">
+          Refresh
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    function formatUptime(seconds) {
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const secs = seconds % 60;
+
+      return `${days}d ${hours}h ${minutes}m ${secs}s`;
+    }
+
+    function setStatus(element, online) {
+      element.textContent = online ? 'ONLINE' : 'OFFLINE';
+      element.className = online
+        ? 'status online'
+        : 'status offline';
+    }
+
+    async function loadStatus() {
+      const button = $('refresh');
+      button.disabled = true;
+      button.textContent = 'Loading...';
+
+      try {
+        const response = await fetch('/api/status', {
+          cache: 'no-store'
+        });
+
+        if (!response.ok) {
+          throw new Error('Status request failed');
+        }
+
+        const data = await response.json();
+
+        setStatus($('websiteStatus'), data.website === 'online');
+        setStatus($('botStatus'), data.bot === 'online');
+
+        $('botName').textContent = data.botName;
+        $('connection').textContent = data.connection;
+        $('guilds').textContent = data.guilds;
+        $('ping').textContent =
+          data.ping === null ? '-' : `${data.ping} ms`;
+
+        $('uptime').textContent = formatUptime(data.uptime);
+
+        $('lastReady').textContent = data.lastReady
+          ? new Date(data.lastReady).toLocaleString()
+          : 'Not connected';
+
+        $('checkedAt').textContent =
+          'Last checked: ' + new Date(data.checkedAt).toLocaleTimeString();
+
+      } catch (error) {
+        setStatus($('websiteStatus'), false);
+        setStatus($('botStatus'), false);
+
+        $('connection').textContent = 'Unavailable';
+        $('checkedAt').textContent = 'Unable to retrieve status';
+
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Refresh';
+      }
+    }
+
+    loadStatus();
+  </script>
+</body>
+</html>

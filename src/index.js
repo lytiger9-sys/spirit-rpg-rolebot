@@ -298,3 +298,8 @@ client.on('interactionCreate', async interaction => {
 });
 
 client.login(config.token);
+
+const startStatusServer = require('./status');
+
+// 기존 client 생성 코드 아래에 추가
+startStatusServer(client);

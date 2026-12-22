@@ -1,15 +1,19 @@
+
 {
   "name": "discord-role-panel",
   "version": "1.0.0",
-  "description": "Discord Components V2 two-button exclusive role panel",
+  "description": "Discord Components V2 Role Panel Bot with Status Website",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
     "deploy": "node deploy-commands.js"
   },
-  "engines": { "node": ">=20.0.0" },
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "dependencies": {
     "discord.js": "^14.28.0",
-    "dotenv": "^16.4.7"
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
   }
 }
